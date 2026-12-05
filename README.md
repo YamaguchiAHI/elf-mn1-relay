@@ -1,6 +1,6 @@
 # MN1 Relay
 
-Windows PC の Chrome などのブラウザで開いた WebXR のページを、ソニーの空間再現ディスプレイ ELF-MN1 に立体表示するための中継アプリです（Unity 製）。開発中のサイトを使い慣れたブラウザと DevTools で確認したり、普段のブラウザで ELF-MN1 向けのサイトを閲覧したりする場合に使います。
+Windows PC の Chrome などのブラウザで開いた WebXR のページを、ソニーの空間再現ディスプレイ ELF-MN1 に立体表示するための中継アプリです（Unity 製）。
 
 ELF-MN1 向けのサイトが読み込む `mn1xr.js`、サンプルサイト、サイトの作り方の解説、Android 端末と Windows PC で動作するブラウザアプリ MN1 Browser は、[elf-mn1-webxr-sample](https://github.com/YamaguchiAHI/elf-mn1-webxr-sample) で公開しています。`mn1xr.js` を読み込んだサイトは MN1 Browser と MN1 Relay のどちらでも立体表示できます。
 

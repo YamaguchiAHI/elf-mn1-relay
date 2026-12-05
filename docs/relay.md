@@ -7,7 +7,7 @@
 
 *MN1 Relay のウィンドウです。左が立体表示中の状態、右がサイトに立体表示を許可するかどうかの確認画面です。*
 
-MN1 Relay は、Windows PC 上の Chrome などのブラウザから ELF-MN1 に立体表示するための中継アプリです。開発中のサイトを使い慣れたブラウザと DevTools で確認したり、MN1 Browser を使わずに ELF-MN1 向けのサイトを閲覧したりする場合に使います。ブラウザ単体では ELF-MN1 に表示できないため（理由は [README](../README.md#chrome-では立体表示できない理由) を参照）、MN1 Relay がページからの要求を受け付けて目の位置をページに送り、ブラウザのウィンドウをキャプチャして ELF-MN1 に表示します。ブラウザ組み込みの WebXR は使わないため、ブラウザ自体が ELF-MN1 に対応している必要はありません。
+MN1 Relay は、Windows PC 上の Chrome などのブラウザから ELF-MN1 に立体表示するための中継アプリです。ブラウザ単体では ELF-MN1 に表示できないため（理由は [README](../README.md#chrome-では立体表示できない理由) を参照）、MN1 Relay がページからの要求を受け付けて目の位置をページに送り、ブラウザのウィンドウをキャプチャして ELF-MN1 に表示します。ブラウザ組み込みの WebXR は使わないため、ブラウザ自体が ELF-MN1 に対応している必要はありません。
 
 ページ側では、サイトが読み込んだ `mn1xr.js` が WebXR API を提供します。`mn1xr.js` は [elf-mn1-webxr-sample](https://github.com/YamaguchiAHI/elf-mn1-webxr-sample) で公開しているもので、MN1 Browser で開いた場合はアプリが先に読み込んだ `mn1xr.js` が使われ、サイト側の `mn1xr.js` は何もしません。そのため、同じサイトが MN1 Browser と MN1 Relay のどちらでも動作します。
 
