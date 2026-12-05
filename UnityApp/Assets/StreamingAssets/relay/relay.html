@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:">
+<title>MN1 Relay</title>
+<!--
+  MN1 Relay's window (Native/RelayWin/RelayWin.cpp): whether the ELF-MN1 is connected, the pages
+  that use MN1 Relay, the session, and the question before a site gets the viewer's eyes. The
+  sites allowed for good are kept in this page's storage (the app origin's).
+-->
+<style>
+:root {
+  --bg: #202124; --card: #292a2d; --surface: #303134; --text: #e8eaed; --dim: #9aa0a6;
+  --accent: #8ab4f8; --on-accent: #202124; --ok: #81c995; --warn: #fdd663; --danger: #f28b82; --line: #3c4043;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--text); font: 14px/1.6 "Yu Gothic UI", "Meiryo UI", system-ui, sans-serif; user-select: none; }
+main { padding: 16px 16px 24px; display: grid; gap: 12px; }
+h1 { font-size: 20px; margin: 4px 4px 0; display: flex; align-items: center; gap: 10px; }
+h1 svg { width: 26px; height: 26px; fill: var(--accent); }
+.lead { margin: 0 4px; color: var(--dim); font-size: 13px; }
+.card { background: var(--card); border-radius: 16px; padding: 14px 16px; }
+.card h2 { font-size: 12px; font-weight: 600; color: var(--dim); margin: 0 0 6px; letter-spacing: .04em; }
+.state { display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 700; }
+.dot { width: 10px; height: 10px; border-radius: 50%; background: var(--dim); flex: none; }
+.dot.on { background: var(--ok); }
+.dot.xr { background: var(--accent); }
+.note { color: var(--dim); font-size: 13px; margin-top: 4px; white-space: pre-wrap; }
+.stats { color: var(--dim); font-size: 12px; margin-top: 6px; font-family: Consolas, "BIZ UDGothic", monospace; }
+.site { font-weight: 700; overflow-wrap: anywhere; }
+.list { display: grid; gap: 2px; }
+.item { display: flex; align-items: center; gap: 8px; min-height: 36px; }
+.item .site { flex: 1; min-width: 0; font-weight: 500; }
+.empty { color: var(--dim); font-size: 13px; }
+.http { color: var(--danger); font-size: 12px; flex: none; }
+.btn { min-width: 88px; height: 36px; padding: 0 18px; border-radius: 18px; border: 0; cursor: pointer; font: inherit; font-weight: 600; }
+.btn.filled { background: var(--accent); color: var(--on-accent); }
+.btn.tonal { background: #8ab4f824; color: var(--accent); }
+.btn.small { min-width: 0; height: 30px; padding: 0 12px; font-size: 12.5px; }
+.btn:hover { filter: brightness(1.08); }
+.row-end { display: flex; justify-content: flex-end; margin-top: 10px; }
+.steps { margin: 0; padding-left: 20px; color: var(--dim); font-size: 13px; }
+.steps li { margin: 2px 0; }
+/* the question before a site gets the eyes */
+#ask { position: fixed; inset: 0; background: #000a; display: none; align-items: flex-end; justify-content: center; }
+#ask.on { display: flex; }
+.sheet { width: 100%; background: var(--card); border-radius: 20px 20px 0 0; padding: 18px 20px 20px; box-shadow: 0 -4px 24px #0008; animation: up .16s ease-out; }
+@keyframes up { from { transform: translateY(24px); opacity: .3; } }
+.sheet .title { font-size: 18px; font-weight: 700; margin-bottom: 6px; }
+.sheet .host { font-size: 18px; font-weight: 700; overflow-wrap: anywhere; }
+.sheet .body { color: var(--dim); margin-top: 8px; }
+.sheet .warn { color: var(--warn); margin-top: 8px; }
+.check { display: flex; align-items: center; gap: 10px; margin-top: 14px; color: var(--dim); cursor: pointer; }
+.check input { width: 18px; height: 18px; accent-color: var(--accent); margin: 0; }
+.buttons { display: flex; justify-content: flex-end; gap: 12px; margin-top: 18px; }
+#toast { position: fixed; left: 16px; right: 16px; bottom: 16px; background: #e8eaed; color: #202124; border-radius: 10px; padding: 10px 14px; font-size: 13px; box-shadow: 0 2px 12px #0008; opacity: 0; transition: opacity .2s; pointer-events: none; }
+#toast.on { opacity: 1; }
+</style>
+</head>
+<body>
+<main>
+  <h1><svg viewBox="0 0 24 24"><path d="M12,2.6L20.2,7.3V16.7L12,21.4L3.8,16.7V7.3ZM3.8,7.3L12,12L20.2,7.3M12,12V21.4" fill="none" stroke="#8ab4f8" stroke-width="1.8" stroke-linejoin="round"/></svg>MN1 Relay</h1>
+  <p class="lead">Chrome などのブラウザで開いた ELF-MN1 向けのサイトを、ELF-MN1 に立体表示します。</p>
+
+  <section class="card">
+    <h2>ELF-MN1</h2>
+    <div class="state"><span class="dot" id="mDot"></span><span id="mTitle">確認しています…</span></div>
+    <div class="note" id="mNote"></div>
+    <div class="stats" id="mStats"></div>
+  </section>
+
+  <section class="card">
+    <h2>立体表示</h2>
+    <div id="session"></div>
+  </section>
+
+  <section class="card">
+    <h2>つながっているページ</h2>
+    <div class="list" id="clients"></div>
+  </section>
+
+  <section class="card">
+    <h2>使い方</h2>
+    <ol class="steps">
+      <li>ELF-MN1 向けのサイトをブラウザで開きます。</li>
+      <li>ページの立体表示のボタンを押し、このウィンドウで許可します。</li>
+      <li>立体表示のあいだは、ブラウザのウィンドウを最小化したり、ほかのウィンドウで覆ったりしないでください。終わるときは、ページのボタンか Esc キーを使います。</li>
+    </ol>
+  </section>
+
+  <section class="card">
+    <h2>確認せずに許可するサイト</h2>
+    <div class="list" id="sites"></div>
+  </section>
+</main>
+<div id="ask"></div>
+<div id="toast"></div>
+
+<script>
+'use strict';
+const wv = window.chrome && window.chrome.webview;
+const send = (...a) => { if (wv) wv.postMessage(a.join('\t')); };
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const button = (text, kind, id) => `<button class="btn ${kind}" id="${id}">${esc(text)}</button>`;
+const hostOf = u => { try { return new URL(u).host; } catch (_) { return u; } };
+const isHttp = u => /^http:/i.test(u);
+
+const store = {
+  get(k) { try { return JSON.parse(localStorage.getItem(k) || '[]'); } catch (_) { return []; } },
+  set(k, v) { localStorage.setItem(k, JSON.stringify(v)); },
+};
+const sitesAllowed = () => store.get('mn1.sites');
+
+const state = { mn1: { state: 0, title: '確認しています…', note: '', stats: '' }, session: '', clients: [] };
+
+function toast(text) {
+  const t = $('toast');
+  t.textContent = text;
+  t.classList.add('on');
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => t.classList.remove('on'), 6000);
+}
+
+function show() {
+  const m = state.mn1;
+  $('mDot').className = 'dot' + (state.session ? ' xr' : m.state === 2 ? ' on' : '');
+  $('mTitle').textContent = m.title;
+  $('mNote').textContent = m.note || '';
+  $('mStats').textContent = m.stats || '';
+  const s = $('session');
+  if (state.session) {
+    s.innerHTML = `<div class="site">${esc(hostOf(state.session))}</div><div class="note">このサイトが立体表示しています。</div><div class="row-end">${button('立体表示を終わる', 'filled', 'end')}</div>`;
+    $('end').onclick = () => send('endsession');
+  } else {
+    s.innerHTML = '<div class="empty">立体表示していません。</div>';
+  }
+  const c = $('clients');
+  c.innerHTML = state.clients.length
+    ? state.clients.map(o => `<div class="item"><span class="site">${esc(hostOf(o))}</span>${isHttp(o) ? '<span class="http">暗号化なし</span>' : ''}</div>`).join('')
+    : '<div class="empty">ありません。ページに mn1xr.js が入っていて、MN1 Relay に接続できると、ここに表示されます。</div>';
+  const list = sitesAllowed();
+  const sites = $('sites');
+  sites.innerHTML = list.length
+    ? list.map((o, i) => `<div class="item"><span class="site">${esc(hostOf(o))}</span><button class="btn tonal small" data-i="${i}">削除</button></div>`).join('')
+    : '<div class="empty">ありません。</div>';
+  for (const b of sites.querySelectorAll('button')) {
+    b.onclick = () => { store.set('mn1.sites', sitesAllowed().filter(o => o !== list[+b.dataset.i])); show(); };
+  }
+}
+
+// ---- asking before a site gets the eyes ----------------------------------------------------------
+let asking = '';
+function ask(origin) {
+  if (sitesAllowed().includes(origin)) { send('stereo', 'allow', origin); return; }
+  asking = origin;
+  const a = $('ask');
+  a.innerHTML = `<div class="sheet">
+    <div class="title">立体表示の許可</div>
+    <div class="host">${esc(hostOf(origin))}</div>
+    <div class="body">このサイトが ELF-MN1 で立体表示しようとしています。立体表示のあいだ、あなたの目の位置（ELF-MN1 のカメラで測った顔の位置）が、このサイトに送られます。信頼できるサイトでだけ許可してください。</div>
+    ${isHttp(origin) ? '<div class="warn">このサイトとの通信は暗号化されていません（http）。目の位置が途中で読まれたり、ページが書き換えられたりするおそれがあります。</div>' : ''}
+    <label class="check"><input type="checkbox" id="remember">このサイトでは次回から確認しない</label>
+    <div class="buttons">${button('許可しない', 'tonal', 'deny')}${button('許可する', 'filled', 'allow')}</div>
+  </div>`;
+  a.classList.add('on');
+  $('deny').onclick = () => answer(false);
+  $('allow').onclick = () => answer(true);
+  $('allow').focus();
+}
+function answer(yes) {
+  const origin = asking;
+  if (!origin) return;
+  if (yes && $('remember').checked) store.set('mn1.sites', Array.from(new Set(sitesAllowed().concat(origin))));
+  closeAsk();
+  send('stereo', yes ? 'allow' : 'deny', origin);
+  show();
+}
+function closeAsk() {
+  asking = '';
+  $('ask').classList.remove('on');
+  $('ask').innerHTML = '';
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && asking) answer(false); });
+
+if (wv) wv.addEventListener('message', e => {
+  const m = e.data;
+  if (!m || typeof m !== 'object') return;
+  switch (m.t) {
+    case 'mn1': state.mn1 = m; show(); break;
+    case 'ask': ask(m.origin); break;
+    case 'session':
+      state.session = m.on ? (m.origin || state.session) : '';
+      // (the page that asked went away, or another page asked)
+      if (!m.on && asking) closeAsk();
+      show();
+      break;
+    case 'clients':
+      state.clients = m.items || [];
+      state.session = m.session || '';
+      if (asking && !state.clients.includes(asking)) closeAsk();
+      show();
+      break;
+    case 'error': toast(m.text); break;
+  }
+});
+show();
+</script>
+</body>
+</html>

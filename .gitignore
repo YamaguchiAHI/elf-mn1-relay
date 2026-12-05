@@ -1,0 +1,37 @@
+# Unity
+UnityApp/[Ll]ibrary/
+UnityApp/[Tt]emp/
+UnityApp/[Oo]bj/
+UnityApp/[Bb]uild/
+UnityApp/[Bb]uilds/
+UnityApp/[Ll]ogs/
+UnityApp/.utmp/
+UnityApp/[Uu]ser[Ss]ettings/
+UnityApp/MemoryCaptures/
+UnityApp/.vs/
+UnityApp/.vscode/
+UnityApp/.idea/
+UnityApp/*.csproj
+UnityApp/*.sln
+UnityApp/*.slnx
+UnityApp/*.user
+UnityApp/*.apk
+UnityApp/*.aab
+UnityApp/Assets/_Recovery/
+UnityApp/Assets/_Recovery.meta
+
+# Sony's Spatial Reality Display Plugin for Unity: get it from Sony (see UnityApp/README.md)
+UnityApp/Assets/SRDisplayUnityPlugin/
+UnityApp/Assets/SRDisplayUnityPlugin.meta
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Written by the Unity Test Framework at build time
+UnityApp/Assets/Resources/PerformanceTestRun*
+UnityApp/Assets/Resources.meta
+
+# Native plugin: the WebView2 SDK (fetched by build.ps1) and objects
+UnityApp/Native/RelayWin/packages/
+UnityApp/Native/RelayWin/obj/
